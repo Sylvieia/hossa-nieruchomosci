@@ -49,3 +49,68 @@ form.addEventListener('submit', event => {
 
 // Aktywuj dopiero po podłączeniu obsługi formularza.
 button.disabled = false;
+
+// Obsługa ustawień prywatności Cookiebot
+
+(() => {
+
+    const keys = [
+        'preferences',
+        'statistics',
+        'marketing'
+    ];
+
+    let previous;
+    let reloading = false;
+
+    function checkConsent() {
+
+        const consent = window.Cookiebot?.consent;
+
+        if (!consent || reloading) return;
+
+        // Pobranie aktualnego stanu zgód
+        const current = keys.map(key => consent[key]);
+
+        if (current.some(value =>
+            typeof value !== 'boolean'
+        )) return;
+
+        // Sprawdzenie, czy cofnięto wcześniejszą zgodę
+        const revoked = previous?.some(
+            (was, i) => was && !current[i]
+        );
+
+        // Zapamiętanie nowego stanu
+        previous = current;
+
+        // Odświeżenie wyłącznie po cofnięciu zgody
+        if (revoked) {
+            reloading = true;
+            window.location.reload();
+        }
+    }
+
+    // Nasłuchiwanie zdarzenia Cookiebot
+    window.addEventListener(
+        'CookiebotOnConsentReady',
+        checkConsent
+    );
+
+    // Odczyt stanu, jeśli Cookiebot jest już gotowy
+    checkConsent();
+
+    // Ponowne otwarcie banera
+    document.getElementById('privacy-settings').onclick = () => {
+
+        if (typeof window.Cookiebot?.renew === 'function') {
+            window.Cookiebot.renew();
+        } else {
+            alert(
+                'Panel zgód jest niedostępny. ' +
+                'Spróbuj ponownie za chwilę.'
+            );
+        }
+    };
+
+})();
